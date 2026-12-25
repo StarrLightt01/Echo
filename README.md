@@ -1,35 +1,49 @@
-# Echo
+# Starlight Companions
 
-![Echo in motion](preview.gif)
+![Echo, the original mascot, blinking, running and looking around](preview.gif)
 
-Echo is a little midnight moth for the Windows desktop. Its starry wings and glowing antennae animate locally, even offline. The artwork was generated with OpenAI image generation and the app was developed with Codex.
+Bring a little midnight moth to your Windows desktop. Echo is the original mascot and the first pet in your library. Add more copies of Echo or import your own characters. Each companion can wander, follow the pointer, nap and react to clicks independently.
 
-## Using Echo
+## Getting started
 
-Download Echo.exe from [Releases](../../releases) and open it on Windows 10 or 11 with .NET Framework 4.8. Early builds are unsigned and may be blocked by Smart App Control. Keep security protections enabled.
+Run **StarlightCompanions.exe** on Windows 10 or 11 with .NET Framework 4.8. Check [Releases](https://github.com/StarrLightt01/Echo/releases) for signed builds. The older Echo v0.1.0 is a single-pet preview. Unsigned builds may be blocked by Smart App Control. Keep Windows protections enabled.
 
-* Move the pointer to lead Echo around the current screen. Pause and Echo wanders near the bottom.
-* Click to wave, jump or think. Drag Echo between monitors.
-* After 60 seconds without mouse or keyboard activity Echo naps. Input wakes it.
-* Right-click Echo or its tray icon to change size, stay in place or exit.
+1. Right-click Echo and select **Pet library**. Select a name to preview the animation.
+2. Choose **Import PNG** to copy a compatible sprite sheet into the library. Its filename becomes the pet name. Duplicate names get a number.
+3. **Switch pet** replaces the pet you right-clicked. **Add to desktop** creates a separate companion. Use **Add another copy** from any pet menu to create twins.
+4. Drag pets between monitors. Right-click each one to adjust its size, follow the cursor, stay in place or dismiss it. Click to wave, jump or think. After 60 seconds without input, companions nap.
+5. Double-click the moth in the notification area to open the library, even when all pets are dismissed. Right-click the tray icon to gather everyone or exit. The app remembers which pets were on the desktop, including duplicates. If the list is empty it starts with Echo. Positions and motion preferences reset.
+
+## Artwork guide
+
+Use a **transparent PNG** up to 20 MiB. Each cell measures 192 by 208 pixels. Place the poses left to right with eight columns. Keep unused cells clear. [Download the Echo example](spritesheet-extended.png) to see the spacing. Art was generated using OpenAI image generation and the app was developed with Codex.
+
+| Row (from 0) | Animation | Frames |
+| --- | --- | --- |
+| 0 | Idle | 6 |
+| 1, 2 | Move right, move left | 8 each |
+| 3 | Wave | 4 |
+| 4 | Jump | 5 |
+| 5 | Droop, with frame 4 used for sleep | 8 |
+| 6 | Wait | 6 |
+| 7 | Work | 6 |
+| 8 | Review | 6 |
+| 9, 10 | Optional clockwise gaze, from up in 22.5 degree steps | 8 each |
+
+Classic sheets measure 1536 x 1872 and use a neutral face when looking around. Extended sheets measure 1536 x 2288 and include the gaze rows. The importer checks dimensions and samples each required frame for artwork and transparency. It does not assess pose quality. To remove a library entry, exit and delete its copy from the Pets folder below. Echo stays built in.
 
 ## Privacy
 
-Echo reads the pointer location and the system last-input timestamp. It does not record keystrokes, send data, install a service or register for startup.
+The app stores imported PNG copies and the desktop list under `%LOCALAPPDATA%\Starlight Companions`. It reads pointer position and the last-input timestamp. It does not record keystrokes, transmit data, install a service or register for startup.
 
 ## Build
 
-From the project root in Windows PowerShell run
+From this directory in Windows PowerShell run
 
-    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ /out:Echo.exe /win32icon:Echo.ico /resource:spritesheet-extended.png,Echo.png /reference:System.Drawing.dll /reference:System.Windows.Forms.dll Echo.cs
+    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ /out:StarlightCompanions.exe /win32icon:Echo.ico /resource:spritesheet-extended.png,Echo.png /reference:System.Drawing.dll /reference:System.Windows.Forms.dll Echo.cs
 
-Run Echo.exe with --test for a hidden smoke test. Zero indicates success.
-
-## Signing status
-
-The first release is unsigned. See the [Code signing policy](SIGNING.md) for the release process and verification instructions. Report issues through GitHub Issues.
+Use --test for the Windows smoke tests. Zero indicates success. See the [Code signing policy](SIGNING.md) for release and verification steps. The repository keeps the original Echo URL.
 
 ## License
 
-The MIT license covers both the code and the artwork.
-
+The MIT license covers the bundled code and artwork. Imported files remain local and retain their own licenses.

@@ -1,4 +1,4 @@
-name: Echo Windows
+name: Starlight Companions Windows
 on:
   push:
     branches: [main]
@@ -14,7 +14,7 @@ on:
         description: Publish a GitHub release
       version:
         type: string
-        default: v0.1.1
+        default: v0.2.0
         description: New version tag
 permissions:
   contents: read
@@ -30,10 +30,10 @@ jobs:
         name: Validate the release request
         shell: pwsh
         env:
-          AUTO: ${{ github.event_name == 'push' && github.event.head_commit.message == 'Request signed Echo v0.1.1' && github.repository == 'StarrLightt01/Echo' }}
+          AUTO: ${{ github.event_name == 'push' && github.event.head_commit.message == 'Request signed Starlight Companions v0.2.0' && github.repository == 'StarrLightt01/Echo' }}
           PUBLISH: ${{ inputs.release }}
           SIGN: ${{ inputs.sign }}
-          VERSION: ${{ inputs.version || 'v0.1.1' }}
+          VERSION: ${{ inputs.version || 'v0.2.0' }}
         run: |
           if ($env:PUBLISH -eq 'true' -and $env:SIGN -ne 'true') { throw 'Releases require production signing' }
           if ($env:PUBLISH -eq 'true' -and $env:VERSION -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Use vX.Y.Z' }
@@ -45,19 +45,19 @@ jobs:
         if: github.event_name == 'push' && steps.plan.outputs.publish == 'true'
         shell: pwsh
         run: |
-          if (!(Test-Path .github/echo-v0.1.1.md)) { throw 'Missing release request' }
+          if (!(Test-Path .github/starlight-v0.2.0.md)) { throw 'Missing release request' }
       - name: Compile and smoke test
         shell: pwsh
         run: |
-          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ /out:Echo.exe /win32icon:Echo.ico /resource:spritesheet-extended.png,Echo.png /reference:System.Drawing.dll /reference:System.Windows.Forms.dll Echo.cs
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ /out:StarlightCompanions.exe /win32icon:Echo.ico /resource:spritesheet-extended.png,Echo.png /reference:System.Drawing.dll /reference:System.Windows.Forms.dll Echo.cs
           if ($LASTEXITCODE) { throw 'Compilation failed' }
-          $p = Start-Process .\Echo.exe -ArgumentList '--test' -PassThru -Wait -WindowStyle Hidden
+          $p = Start-Process .\StarlightCompanions.exe -ArgumentList '--test' -PassThru -Wait -WindowStyle Hidden
           if ($p.ExitCode -ne 0) { Get-Content Echo-test.log -ErrorAction Continue; throw "Smoke test failed ($($p.ExitCode))" }
       - id: unsigned
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: Echo-unsigned
-          path: Echo.exe
+          name: Starlight-unsigned
+          path: StarlightCompanions.exe
           if-no-files-found: error
       - name: Check signing configuration
         if: inputs.sign || steps.plan.outputs.publish == 'true'
@@ -68,7 +68,7 @@ jobs:
           POLICY: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
           HAS_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ inputs.version || 'v0.1.1' }}
+          VERSION: ${{ inputs.version || 'v0.2.0' }}
         run: |
           if (!$env:ORG -or !$env:PROJECT -or !$env:POLICY -or $env:HAS_TOKEN -ne 'true') { throw 'SignPath onboarding incomplete. See SIGNING.md.' }
           $tags = gh api "repos/$env:GITHUB_REPOSITORY/git/matching-refs/tags/$env:VERSION" --jq '.[].ref'
@@ -89,14 +89,14 @@ jobs:
         if: inputs.sign || steps.plan.outputs.publish == 'true'
         shell: pwsh
         run: |
-          $sig = Get-AuthenticodeSignature signed/Echo.exe
+          $sig = Get-AuthenticodeSignature signed/StarlightCompanions.exe
           if ($sig.Status -ne 'Valid' -or !$sig.TimeStamperCertificate) { throw 'Invalid or untimestamped signature' }
           if ($sig.SignerCertificate.GetNameInfo('SimpleName',$false) -ne 'SignPath Foundation') { throw 'Unexpected publisher' }
       - if: inputs.sign || steps.plan.outputs.publish == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: Echo-signed
-          path: signed/Echo.exe
+          name: Starlight-signed
+          path: signed/StarlightCompanions.exe
           if-no-files-found: error
   release:
     if: needs.build.outputs.publish == 'true'
@@ -110,22 +110,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          VERSION: ${{ inputs.version || 'v0.1.1' }}
+          VERSION: ${{ inputs.version || 'v0.2.0' }}
           KIND: signed
         run: |
           if ($env:VERSION -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Use vX.Y.Z' }
-          gh run download $env:GITHUB_RUN_ID -n "Echo-$env:KIND"
+          gh run download $env:GITHUB_RUN_ID -n "Starlight-$env:KIND"
           if ($LASTEXITCODE) { throw 'Download failed' }
-          $notes = 'Echo is a portable Windows desktop moth. It wanders, follows the cursor, naps after a minute of inactivity and responds to clicks. Drag to move or right-click to exit. No network access or telemetry.'
+          $notes = 'Starlight Companions brings Echo and your imported pets to the Windows desktop. Right-click a pet to preview a PNG sprite sheet, switch companions or add more pets. Use the tray icon to gather pets or quit. No network access or telemetry.'
           $notes += ' Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org). [Code signing policy](https://github.com/StarrLightt01/Echo/blob/main/SIGNING.md)'
-          $sig = Get-AuthenticodeSignature Echo.exe
+          $sig = Get-AuthenticodeSignature StarlightCompanions.exe
           if ($sig.Status -ne 'Valid' -or !$sig.TimeStamperCertificate -or $sig.SignerCertificate.GetNameInfo('SimpleName',$false) -ne 'SignPath Foundation') { throw 'Invalid signed release' }
-          (Get-FileHash Echo.exe).Hash + '  Echo.exe' | Set-Content SHA256SUMS.txt -Encoding ascii
-          gh release create $env:VERSION Echo.exe SHA256SUMS.txt --target $env:GITHUB_SHA --title "Echo $env:VERSION ($env:KIND)" --notes $notes
+          (Get-FileHash StarlightCompanions.exe).Hash + '  StarlightCompanions.exe' | Set-Content SHA256SUMS.txt -Encoding ascii
+          gh release create $env:VERSION StarlightCompanions.exe SHA256SUMS.txt --target $env:GITHUB_SHA --title "Starlight Companions $env:VERSION ($env:KIND)" --notes $notes
           if ($LASTEXITCODE) { throw 'Publication failed' }
-          gh release download $env:VERSION --dir check --pattern Echo.exe --pattern SHA256SUMS.txt
+          gh release download $env:VERSION --dir check --pattern StarlightCompanions.exe --pattern SHA256SUMS.txt
           if ($LASTEXITCODE) { throw 'Release download failed' }
-          $hash = (Get-FileHash check/Echo.exe).Hash
-          if ($hash -ne (Get-FileHash Echo.exe).Hash -or (Get-Content check/SHA256SUMS.txt) -ne "$hash  Echo.exe") { throw 'Published checksum mismatch' }
-          if ((Get-AuthenticodeSignature check/Echo.exe).Status -ne 'Valid') { throw 'Published signature invalid' }
+          $hash = (Get-FileHash check/StarlightCompanions.exe).Hash
+          if ($hash -ne (Get-FileHash StarlightCompanions.exe).Hash -or (Get-Content check/SHA256SUMS.txt) -ne "$hash  StarlightCompanions.exe") { throw 'Published checksum mismatch' }
+          if ((Get-AuthenticodeSignature check/StarlightCompanions.exe).Status -ne 'Valid') { throw 'Published signature invalid' }
 
