@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Drawing.Drawing2D;
@@ -150,8 +150,8 @@ class Echo : Form {
  }
  void Test(){
   Home();var m=mouse;double start=x;
-  gx=x-120;Step(500,m,0);if(x>=start)throw new Exception("Walk");
-  m=new Point((int)x-300,(int)y);Step(600,m,0);if(shown/10!=14)throw new Exception("Follow");
+  gx=x-120;Step(500,m,0);if(x>=start)throw new Exception("Walk "+start+" to "+x);
+  m=new Point((int)x-300,(int)y);Step(600,m,0);if(shown/10!=14)throw new Exception("Follow frame "+shown+" position "+x+","+y);
   Step(700,m,60001);if(shown/10!=43)throw new Exception("Sleep");
   held=true;ReleasePet();Step(action+10,m,0);if(shown/10!=24)throw new Exception("Wave");
   ReleasePet();Step(action+290,m,0);if(shown/10!=34)throw new Exception("Jump");
@@ -162,7 +162,7 @@ class Echo : Form {
   SetProcessDPIAware();Application.EnableVisualStyles();
   if(args.Length==1&&args[0]=="--test"){
    try{using(var app=new Echo())app.Test();return 0;}
-   catch(Exception e){Console.Error.WriteLine(e);return 1;}
+   catch(Exception e){System.IO.File.WriteAllText("Echo-test.log",e.ToString());return 1;}
   }
   bool first;
   using(var mutex=new System.Threading.Mutex(true,@"Local\EchoDesktopMoth_6b2df7f5",out first)){
@@ -171,3 +171,4 @@ class Echo : Form {
   return 0;
  }
 }
+

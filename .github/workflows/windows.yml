@@ -33,7 +33,7 @@ jobs:
           & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ /out:Echo.exe /win32icon:Echo.ico /resource:spritesheet-extended.png,Echo.png /reference:System.Drawing.dll /reference:System.Windows.Forms.dll Echo.cs
           if ($LASTEXITCODE) { throw 'Compilation failed' }
           $p = Start-Process .\Echo.exe -ArgumentList '--test' -PassThru -Wait -WindowStyle Hidden
-          if ($p.ExitCode -ne 0) { throw 'Smoke test failed' }
+          if ($p.ExitCode -ne 0) { Get-Content Echo-test.log -ErrorAction Continue; throw "Smoke test failed ($($p.ExitCode))" }
       - id: unsigned
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -87,3 +87,4 @@ jobs:
           if ($env:KIND -eq 'unsigned') { $notes += ' This build is unsigned. Smart App Control may block it. Keep Windows protections enabled.' }
           (Get-FileHash Echo.exe).Hash + '  Echo.exe' | Set-Content SHA256SUMS.txt -Encoding ascii
           gh release create $env:VERSION Echo.exe SHA256SUMS.txt --target $env:GITHUB_SHA --title "Echo $env:VERSION ($env:KIND)" --notes $notes
+
