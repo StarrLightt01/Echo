@@ -151,7 +151,7 @@ class Echo : Form {
  void Test(){
   Home();var m=mouse;double start=x;
   gx=x-120;Step(500,m,0);if(x>=start)throw new Exception("Walk "+start+" to "+x);
-  m=new Point((int)x-300,(int)y);Step(600,m,0);if(shown/10!=14)throw new Exception("Follow frame "+shown+" position "+x+","+y);
+  double beforeFollow=x;m=new Point((int)x-300,(int)y);Step(600,m,0);if(shown/10!=22 || x>=beforeFollow)throw new Exception("Follow frame "+shown+" position "+x+","+y);
   Step(700,m,60001);if(shown/10!=43)throw new Exception("Sleep");
   held=true;ReleasePet();Step(action+10,m,0);if(shown/10!=24)throw new Exception("Wave");
   ReleasePet();Step(action+290,m,0);if(shown/10!=34)throw new Exception("Jump");
@@ -171,4 +171,5 @@ class Echo : Form {
   return 0;
  }
 }
+
 
