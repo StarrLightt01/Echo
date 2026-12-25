@@ -14,7 +14,7 @@ on:
         description: Publish a GitHub release
       version:
         type: string
-        default: v0.2.0
+        default: v0.3.0
         description: New version tag
 permissions:
   contents: read
@@ -30,10 +30,10 @@ jobs:
         name: Validate the release request
         shell: pwsh
         env:
-          AUTO: ${{ github.event_name == 'push' && github.event.head_commit.message == 'Request signed Starlight Companions v0.2.0' && github.repository == 'StarrLightt01/Echo' }}
+          AUTO: ${{ github.event_name == 'push' && github.event.head_commit.message == 'Request signed Starlight Companions v0.3.0' && github.repository == 'StarrLightt01/Echo' }}
           PUBLISH: ${{ inputs.release }}
           SIGN: ${{ inputs.sign }}
-          VERSION: ${{ inputs.version || 'v0.2.0' }}
+          VERSION: ${{ inputs.version || 'v0.3.0' }}
         run: |
           if ($env:PUBLISH -eq 'true' -and $env:SIGN -ne 'true') { throw 'Releases require production signing' }
           if ($env:PUBLISH -eq 'true' -and $env:VERSION -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Use vX.Y.Z' }
@@ -45,11 +45,11 @@ jobs:
         if: github.event_name == 'push' && steps.plan.outputs.publish == 'true'
         shell: pwsh
         run: |
-          if (!(Test-Path .github/starlight-v0.2.0.md)) { throw 'Missing release request' }
+          if (!(Test-Path .github/starlight-v0.3.0.md)) { throw 'Missing release request' }
       - name: Compile and smoke test
         shell: pwsh
         run: |
-          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ /out:StarlightCompanions.exe /win32icon:Echo.ico /resource:spritesheet-extended.png,Echo.png /reference:System.Drawing.dll /reference:System.Windows.Forms.dll Echo.cs
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ /out:StarlightCompanions.exe /win32icon:Echo.ico /resource:spritesheet-extended.png,Echo.png /resource:art\Vesper.png,Vesper.png /resource:art\Sol.png,Sol.png /resource:art\Halo.png,Halo.png /reference:System.Drawing.dll /reference:System.Windows.Forms.dll Echo.cs
           if ($LASTEXITCODE) { throw 'Compilation failed' }
           $p = Start-Process .\StarlightCompanions.exe -ArgumentList '--test' -PassThru -Wait -WindowStyle Hidden
           if ($p.ExitCode -ne 0) { Get-Content Echo-test.log -ErrorAction Continue; throw "Smoke test failed ($($p.ExitCode))" }
@@ -68,7 +68,7 @@ jobs:
           POLICY: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
           HAS_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ inputs.version || 'v0.2.0' }}
+          VERSION: ${{ inputs.version || 'v0.3.0' }}
         run: |
           if (!$env:ORG -or !$env:PROJECT -or !$env:POLICY -or $env:HAS_TOKEN -ne 'true') { throw 'SignPath onboarding incomplete. See SIGNING.md.' }
           $tags = gh api "repos/$env:GITHUB_REPOSITORY/git/matching-refs/tags/$env:VERSION" --jq '.[].ref'
@@ -110,13 +110,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          VERSION: ${{ inputs.version || 'v0.2.0' }}
+          VERSION: ${{ inputs.version || 'v0.3.0' }}
           KIND: signed
         run: |
           if ($env:VERSION -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Use vX.Y.Z' }
           gh run download $env:GITHUB_RUN_ID -n "Starlight-$env:KIND"
           if ($LASTEXITCODE) { throw 'Download failed' }
-          $notes = 'Starlight Companions brings Echo and your imported pets to the Windows desktop. Right-click a pet to preview a PNG sprite sheet, switch companions or add more pets. Use the tray icon to gather pets or quit. No network access or telemetry.'
+          $notes = 'Starlight Companions brings Echo, Halo, Sol, Vesper and your imported pets to the Windows desktop. Right-click a pet to preview a PNG sprite sheet, switch companions or add more pets. Use the tray icon to gather pets or quit. No network access or telemetry.'
           $notes += ' Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org). [Code signing policy](https://github.com/StarrLightt01/Echo/blob/main/SIGNING.md)'
           $sig = Get-AuthenticodeSignature StarlightCompanions.exe
           if ($sig.Status -ne 'Valid' -or !$sig.TimeStamperCertificate -or $sig.SignerCertificate.GetNameInfo('SimpleName',$false) -ne 'SignPath Foundation') { throw 'Invalid signed release' }

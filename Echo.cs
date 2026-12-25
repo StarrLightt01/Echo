@@ -12,7 +12,7 @@ using System.Collections.Generic;
 using System.Linq;
 [assembly: AssemblyTitle("Starlight Companions")]
 [assembly: AssemblyProduct("Starlight Companions")]
-[assembly: AssemblyVersion("0.2.0.0")]
+[assembly: AssemblyVersion("0.3.0.0")]
 
 class Companion : Form {
  const string Title="Starlight Companions";
@@ -25,7 +25,15 @@ class Companion : Form {
  static NotifyIcon tray;
  static bool exiting;
  string pet;
- static string LabelFor(string name){return name==""?"Echo":name;}
+ // The pipe cannot appear in an imported Windows filename. Empty remains Echo for old sessions.
+ static readonly string[] builtins={"","|Halo","|Sol","|Vesper"};
+ static readonly string[] titles={"Echo","Halo","Sol","Vesper"};
+ static readonly string[] kinds={"Original mascot","Moon rabbit","Sun axolotl","Foxfire guardian"};
+ static string LabelFor(string name){
+  int k=Array.IndexOf(builtins,name);
+  if(k>=0)return titles[k];
+  return titles.Contains(name,StringComparer.OrdinalIgnoreCase)?name+" (imported)":name;
+ }
  static Bitmap ReadSheet(Stream source){
   byte[] header=new byte[24];
   if(source.Length>20*1024*1024 || source.Read(header,0,24)!=24 ||
@@ -50,8 +58,13 @@ class Companion : Form {
   }
  }
  static Bitmap LoadPet(string name){
+  int k=Array.IndexOf(builtins,name);
+  if(k>=0){
+   using(var source=Assembly.GetExecutingAssembly().GetManifestResourceStream(titles[k]+".png"))
+    return ReadSheet(source);
+  }
   if(name==null||name!=Path.GetFileName(name)||name.IndexOfAny(Path.GetInvalidFileNameChars())>=0)throw new InvalidDataException("Invalid pet name.");
-  using(Stream file=name==""?Assembly.GetExecutingAssembly().GetManifestResourceStream("Echo.png"):File.OpenRead(Path.Combine(Library,name+".png")))
+  using(Stream file=File.OpenRead(Path.Combine(Library,name+".png")))
    return ReadSheet(file);
  }
  static string Import(string file){
@@ -60,7 +73,7 @@ class Companion : Form {
   if(stem.Length==0)stem="Pet";
   if(stem.Length>50)stem=stem.Substring(0,50);
   string name=stem;
-  for(int i=2;name.Equals("Echo",StringComparison.OrdinalIgnoreCase)||File.Exists(Path.Combine(Library,name+".png"));i++)name=stem+" ("+i+")";
+  for(int i=2;titles.Contains(name,StringComparer.OrdinalIgnoreCase)||File.Exists(Path.Combine(Library,name+".png"));i++)name=stem+" ("+i+")";
   using(var input=File.OpenRead(file))
   using(var clean=ReadSheet(input)){
    string path=Path.Combine(Library,name+".png");
@@ -98,12 +111,18 @@ class Companion : Form {
   picker=f;
   var heading=new Label{Text="Pet library",Left=20,Top=15,Width=300,Height=39,Font=new Font("Segoe UI",18,FontStyle.Bold)};
   var info=new Label{Text=pets.Count+" on desktop",Left=310,Top=26,Width=203,TextAlign=ContentAlignment.MiddleRight,ForeColor=Color.PaleTurquoise};
-  var list=new ListBox{Left=22,Top=68,Width=220,Height=221,IntegralHeight=false,BorderStyle=BorderStyle.None,ItemHeight=32,
+  var list=new ListBox{Left=22,Top=68,Width=220,Height=221,IntegralHeight=false,BorderStyle=BorderStyle.None,ItemHeight=53,
    DrawMode=DrawMode.OwnerDrawFixed,BackColor=Color.FromArgb(32,41,70),ForeColor=Color.White};
+  var thumbs=new List<Bitmap>();
+  foreach(string id in builtins)using(var img=LoadPet(id))thumbs.Add(img.Clone(new Rectangle(0,0,192,208),PixelFormat.Format32bppArgb));
   list.DrawItem+=delegate(object o,DrawItemEventArgs e){
    if(e.Index<0)return;
    using(var bg=new SolidBrush((e.State&DrawItemState.Selected)!=0?Color.FromArgb(62,85,119):list.BackColor))e.Graphics.FillRectangle(bg,e.Bounds);
    var box=e.Bounds;box.Inflate(-9,0);
+   if(e.Index<thumbs.Count){
+    e.Graphics.DrawImage(thumbs[e.Index],box.Left,box.Top+2,45,49);
+    box.X+=54;box.Width-=54;
+   }
    TextRenderer.DrawText(e.Graphics,list.Items[e.Index].ToString(),list.Font,box,Color.White,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
   };
   var art=new PictureBox{Left=280,Top=64,Width=192,Height=208,SizeMode=PictureBoxSizeMode.Zoom};
@@ -113,7 +132,7 @@ class Companion : Form {
   var change=ActionButton("Switch pet",256,350,122,false);
   var add=ActionButton("Add to desktop",386,350,128,true);
   f.Controls.AddRange(new Control[]{heading,info,list,art,caption,import,hint,change,add});
-  var names=new List<string>{""};
+  var names=new List<string>(builtins);
   if(Directory.Exists(Library))names.AddRange(Directory.GetFiles(Library,"*.png").Select(a=>Path.GetFileNameWithoutExtension(a)).OrderBy(a=>a));
   foreach(string n in names)list.Items.Add(LabelFor(n));
   Bitmap preview=null;var anim=new Timer{Interval=210};int tick=0;
@@ -129,7 +148,7 @@ class Companion : Form {
    if(preview!=null){preview.Dispose();preview=null;}
    if(art.Image!=null){art.Image.Dispose();art.Image=null;}
    try{
-    preview=LoadPet(n);tick=0;caption.Text=n==""?"Echo  /  Original mascot":(preview.Height==2288?"16 gaze directions":"Classic animation");
+    preview=LoadPet(n);tick=0;int index=Array.IndexOf(builtins,n);caption.Text=index>=0?titles[index]+"  /  "+kinds[index]:(preview.Height==2288?"16 gaze directions":"Classic animation");
     change.Enabled=target!=null&&!target.IsDisposed&&target.pet!=n;add.Enabled=true;
    }catch(Exception e){change.Enabled=add.Enabled=false;caption.Text=e.Message;}
   };
@@ -141,7 +160,7 @@ class Companion : Form {
   };
   add.Click+=delegate{try{AddPet(names[list.SelectedIndex]);f.Close();}catch(Exception ex){Report(ex);}};
   change.Click+=delegate{try{target.Switch(names[list.SelectedIndex]);SavePets();f.Close();}catch(Exception ex){Report(ex);}};
-  f.FormClosed+=delegate{anim.Dispose();if(preview!=null)preview.Dispose();if(art.Image!=null)art.Image.Dispose();picker=null;};
+  f.FormClosed+=delegate{foreach(var thumb in thumbs)thumb.Dispose();anim.Dispose();if(preview!=null)preview.Dispose();if(art.Image!=null)art.Image.Dispose();picker=null;};
   list.SelectedIndex=Math.Max(0,names.IndexOf(target==null?"":target.pet));anim.Start();f.Show();
  }
 
@@ -311,6 +330,13 @@ class Companion : Form {
     root=Path.Combine(Path.GetTempPath(),"Starlight-"+Guid.NewGuid().ToString("N"));
     using(var app=new Companion("")){
      app.Test();
+     foreach(string id in builtins){
+      app.Switch(id);
+      if(app.sheet.Height!=2288||app.pet!=id)throw new Exception("Packaged sheet "+id);
+      for(int j=72;j<88;j++)app.Draw(j,0);
+     }
+     app.Switch("");
+
      Directory.CreateDirectory(root);
      string path=Path.Combine(root,"Echo.png");
      app.sheet.Save(path,ImageFormat.Png);
@@ -323,9 +349,17 @@ class Companion : Form {
      try{Import(path);throw new Exception("Accepted blank sheet");}catch(InvalidDataException){}
      File.WriteAllText(path,"Bad data");
      try{Import(path);throw new Exception("Accepted invalid PNG");}catch(InvalidDataException){}
-     var a=AddPet("");var b=AddPet(n);
+     var a=AddPet("");var b=AddPet("|Vesper");
      if(a.Location==b.Location||pets.Count!=2||File.ReadAllLines(Path.Combine(root,"desktop.txt")).Length!=2)throw new Exception("Multi-pet layout");
-     Choose(a);if(picker==null)throw new Exception("Library");picker.Close();
+     if(!File.ReadAllLines(Path.Combine(root,"desktop.txt")).Contains("+|Vesper"))throw new Exception("Saved fox");
+     Choose(a);if(picker==null)throw new Exception("Library");
+     var catalog=picker.Controls.OfType<ListBox>().Single();
+     for(int j=0;j<4;j++){
+      catalog.SelectedIndex=j;
+      if(catalog.Items[j].ToString()!=titles[j]||!picker.Controls.OfType<Button>().Single(item=>item.Text=="Add to desktop").Enabled)throw new Exception("Selection");
+     }
+     picker.Controls.OfType<Button>().Single(item=>item.Text=="Switch pet").PerformClick();
+     if(a.pet!="|Vesper"||picker!=null)throw new Exception("Switch pet");
      a.Close();if(pets.Count!=1||b.IsDisposed)throw new Exception("Dismiss");
      b.Close();
     }
