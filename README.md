@@ -27,8 +27,9 @@ Run Echo.exe with --test for a hidden smoke test. Zero indicates success.
 
 ## Signing status
 
-Signing is pending approval. [Build and signing instructions](SIGNING.md) describe how to verify a release. Report issues through GitHub Issues.
+The first release is unsigned. See the [Code signing policy](SIGNING.md) for the release process and verification instructions. Report issues through GitHub Issues.
 
 ## License
 
 The MIT license covers both the code and the artwork.
+

@@ -1,10 +1,17 @@
-# Release and signing
+# Code signing policy
 
-The maintainer is [StarrLightt01](https://github.com/StarrLightt01). Only reviewed main-branch builds should be released. The project does not yet have a SignPath certificate.
+[StarrLightt01](https://github.com/StarrLightt01) is the maintainer, committer, reviewer and release approver. Changes from contributors require maintainer review. The maintainer must inspect the exact commit and manually approve every signing request in SignPath. Use MFA on both services.
 
-1. In Actions, select Echo Windows and run the workflow on main. For the first public release enable release, leave sign off and use v0.1.0.
-2. Review [Foundation requirements](https://signpath.org/terms) and [apply](https://signpath.org/apply) with the public executable release URL. Enable account MFA. After acceptance, document the approved signing policy, team roles, required attribution and privacy commitments on the download page.
-3. Follow [SignPath GitHub setup](https://docs.signpath.io/trusted-build-systems/github). Restrict its GitHub App to this repository. Configure GitHub.com as the trusted build system and restrict the policy to this repository, main and the Windows workflow. Configure the default artifact as a ZIP containing only Echo.exe for Authenticode signing with timestamping. Require approval for production signing.
-4. In repository Settings > Secrets and variables > Actions, add the submitter-only secret SIGNPATH_API_TOKEN. Set variables SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT_SLUG and SIGNPATH_SIGNING_POLICY_SLUG from the approved account. Never commit credentials.
-5. Run the workflow on main with sign enabled and release disabled to verify integration. Review the exact commit before approving in SignPath. For publication enable both inputs with a fresh version. A failed signing request blocks publication.
-6. Compare Get-FileHash .\Echo.exe with SHA256SUMS.txt and inspect Get-AuthenticodeSignature .\Echo.exe for Valid status and the expected publisher on signed releases.
+Version 0.1.0 is unsigned. The following attribution applies only to releases signed through the Foundation after acceptance.
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+[Privacy policy](README.md#privacy). Echo does not transmit data to other systems.
+
+## Cloud setup
+
+1. After Foundation approval, follow the [SignPath GitHub setup](https://docs.signpath.io/trusted-build-systems/github). Restrict the app to this repository. Bind the production signing policy to GitHub Actions, this repository, main and the Windows workflow. Configure the default artifact as a ZIP containing only Echo.exe for Authenticode signing with timestamping and manual approval.
+2. In GitHub Settings > Secrets and variables > Actions, add SIGNPATH_API_TOKEN as a submitter-only secret. Set variables SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT_SLUG and SIGNPATH_SIGNING_POLICY_SLUG. Never put credentials in commits or chat.
+3. The first signed release is triggered by a single main-branch commit with the exact message `Request signed Echo v0.1.1` after onboarding. It should add only the public release request file .github/echo-v0.1.1.md. Subsequent releases use Actions > Echo Windows > Run workflow on main with signing and publishing checked and an unused version.
+4. Review the source and approve in SignPath within five hours. If the job times out, check the signing request and release status before retrying. A failed signing job cannot publish an unsigned fallback.
+5. GitHub checks the publisher, timestamp and Authenticode status, publishes the executable and its SHA-256 checksum, then downloads and verifies both. Users can confirm with Get-FileHash and Get-AuthenticodeSignature in PowerShell.
